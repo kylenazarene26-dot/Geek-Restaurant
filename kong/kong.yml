@@ -1,0 +1,60 @@
+# Final Kong config. Replace IP_L3, IP_L4, IP_L5 with the real laptop IPs (run ipconfig on each).
+# After any change:  docker compose restart kong
+_format_version: "3.0"
+
+services:
+  - name: erpnext-test
+    url: http://10.150.102.73:8080
+    routes:
+      - name: erp-test
+        paths: ["/erp-test"]
+        strip_path: true
+
+  - name: order-service
+    url: http://IP_L3:3001
+    routes:
+      - name: menu-orders
+        paths: ["/api/v1/menu", "/api/v1/orders"]
+        strip_path: false
+
+  - name: payment-service
+    url: http://IP_L4:3002
+    routes:
+      - name: payment-complete
+        regex_priority: 10
+        paths:
+          - "~/api/v1/orders/[^/]+/payment$"
+          - "~/api/v1/orders/[^/]+/complete$"
+          - "/api/v1/auth"
+          - "/api/v1/payments"
+          - "/api/v1/receipts"
+        strip_path: false
+
+  - name: kitchen-service
+    url: http://IP_L5:3003
+    routes:
+      - name: kitchen
+        regex_priority: 10
+        paths:
+          - "/api/v1/kitchen"
+          - "~/api/v1/orders/[^/]+/preparing$"
+          - "~/api/v1/orders/[^/]+/ready$"
+        strip_path: false
+
+  - name: display-service
+    url: http://10.150.102.254:3004
+    routes:
+      - name: display
+        paths: ["/api/v1/display"]
+        strip_path: false
+
+plugins:
+  - name: cors
+    config:
+      origins: ["*"]
+      methods: [GET, POST, PATCH, OPTIONS]
+      headers: [Accept, Content-Type, Authorization, X-Service-Key]
+  - name: rate-limiting
+    config:
+      minute: 300
+      policy: local
