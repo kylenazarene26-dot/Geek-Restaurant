@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geek Restaurant - Order here</title>
+<style>
+  :root{--ink:#080808;--paper:#F5F0E8;--red:#961D18;--signal:#C53327;--orange:#EE6D1C;--glow:#FFB326;--stone:#686868}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",sans-serif;padding-bottom:110px}
+  header{background:var(--ink);color:var(--paper);padding:18px 20px;border-bottom:6px solid var(--orange)}
+  header h1{margin:0;font-size:26px}
+  header p{margin:4px 0 0;color:var(--glow)}
+  main{max-width:980px;margin:0 auto;padding:16px}
+  h2{margin:26px 0 10px;font-size:22px;border-left:8px solid var(--signal);padding-left:10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .item{background:#fff;border:2px solid var(--ink);padding:14px;display:flex;flex-direction:column;gap:8px}
+  .item b{font-size:18px}
+  .price{color:var(--red);font-weight:bold;font-size:20px}
+  .qty{display:flex;align-items:center;gap:12px;margin-top:auto}
+  .qty button{width:48px;height:48px;font-size:26px;border:2px solid var(--ink);background:var(--glow);cursor:pointer}
+  .qty span{min-width:28px;text-align:center;font-size:22px;font-weight:bold}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--paper);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .bar .total{font-size:24px;font-weight:bold;color:var(--glow)}
+  .bar button{background:var(--signal);color:#fff;border:0;font-size:20px;font-weight:bold;padding:16px 28px;cursor:pointer}
+  .bar button:disabled{background:var(--stone);cursor:not-allowed}
+  .msg{background:#fff;border:2px solid var(--signal);padding:16px;margin:16px 0}
+  .overlay{position:fixed;inset:0;background:var(--red);color:var(--paper);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+  .overlay .no{font-size:96px;font-weight:bold;color:var(--glow);margin:10px 0}
+  .overlay button{background:var(--paper);color:var(--ink);border:0;font-size:22px;padding:16px 30px;margin-top:20px;cursor:pointer;font-weight:bold}
+</style>
+</head>
+<body>
+<header><h1>Geek Restaurant</h1><p>Tap + to add food to your order</p></header>
+<main id="menu"><p>Loading menu...</p></main>
+<div class="bar">
+  <div><div id="count">0 items</div><div class="total" id="total">&#8369;0</div></div>
+  <button id="place" disabled>Place order</button>
+</div>
+<div class="overlay" id="done">
+  <div style="font-size:26px">Your order number is</div>
+  <div class="no" id="orderNo"></div>
+  <div style="font-size:22px">Please pay at the cashier.<br>Watch the TV screen for your number.</div>
+  <button id="again">Start a new order</button>
+</div>
+<script src="config.js"></script>
+<script>
+const KONG = window.KONG_URL;
+let menu = [], cart = {};
+const $ = id => document.getElementById(id);
+const peso = n => '\u20B1' + Number(n).toFixed(0);
+
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+async function loadMenu(){
+  try{
+    const r = await fetch(KONG + '/api/v1/menu');
+    if(!r.ok) throw new Error('Server answered ' + r.status);
+    menu = await r.json();
+    render();
+  }catch(e){
+    $('menu').innerHTML = '<div class="msg">Could not load the menu (' + esc(e.message) +
+      '). Check that Kong and order-service are running. <button onclick="loadMenu()">Try again</button></div>';
+  }
+}
+
+function render(){
+  const groups = {};
+  menu.forEach(m => (groups[m.item_group] = groups[m.item_group] || []).push(m));
+  let html = '';
+  for(const g of Object.keys(groups)){
+    html += '<h2>' + esc(g) + '</h2><div class="grid">';
+    groups[g].forEach(m => {
+      html += '<div class="item"><b>' + esc(m.item_name) + '</b><span class="price">' + peso(m.standard_rate) +
+        '</span><div class="qty"><button onclick="chg(\'' + m.item_code + '\',-1)">-</button><span>' +
+        (cart[m.item_code]||0) + '</span><button onclick="chg(\'' + m.item_code + '\',1)">+</button></div></div>';
+    });
+    html += '</div>';
+  }
+  $('menu').innerHTML = html || '<div class="msg">The menu is empty.</div>';
+  updateBar();
+}
+
+function chg(code, d){
+  const n = Math.max(0, Math.min(20, (cart[code]||0) + d));
+  if(n === 0) delete cart[code]; else cart[code] = n;
+  render();
+}
+
+function updateBar(){
+  let count = 0, total = 0;
+  for(const code in cart){
+    const m = menu.find(x => x.item_code === code);
+    if(m){ count += cart[code]; total += cart[code] * m.standard_rate; }
+  }
+  $('count').textContent = count + (count === 1 ? ' item' : ' items');
+  $('total').textContent = peso(total);
+  $('place').disabled = count === 0;
+}
+
+$('place').onclick = async () => {
+  const btn = $('place');
+  btn.disabled = true; btn.textContent = 'Sending...';   // stops double orders
+  try{
+    const items = Object.keys(cart).map(code => ({ item_code: code, qty: cart[code] }));
+    const r = await fetch(KONG + '/api/v1/orders', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ items })
+    });
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.error || r.status);
+    $('orderNo').textContent = j.order_no;
+    $('done').style.display = 'flex';
+  }catch(e){
+    alert('Order failed: ' + e.message);
+  }finally{
+    btn.textContent = 'Place order'; updateBar();
+  }
+};
+$('again').onclick = () => { cart = {}; $('done').style.display = 'none'; render(); };
+loadMenu();
+</script>
+</body>
+</html>
