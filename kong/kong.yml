@@ -11,14 +11,14 @@ services:
         strip_path: true
 
   - name: order-service
-    url: http://IP_L3:3001
+    url: http://10.150.102.191:3001
     routes:
       - name: menu-orders
         paths: ["/api/v1/menu", "/api/v1/orders"]
         strip_path: false
 
   - name: payment-service
-    url: http://IP_L4:3002
+    url: http://10.150.102.238:3002
     routes:
       - name: payment-complete
         regex_priority: 10
@@ -31,7 +31,7 @@ services:
         strip_path: false
 
   - name: kitchen-service
-    url: http://IP_L5:3003
+    url: http://10.150.102.180:3003
     routes:
       - name: kitchen
         regex_priority: 10
