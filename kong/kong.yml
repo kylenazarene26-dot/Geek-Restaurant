@@ -4,21 +4,21 @@ _format_version: "3.0"
 
 services:
   - name: erpnext-test
-    url: http://10.150.102.73:8080
+    url: http://10.206.65.73.73:8080
     routes:
       - name: erp-test
         paths: ["/erp-test"]
         strip_path: true
 
   - name: order-service
-    url: http://10.150.102.191:3001
+    url: http://10.206.65.191:3001
     routes:
       - name: menu-orders
         paths: ["/api/v1/menu", "/api/v1/orders"]
         strip_path: false
 
   - name: payment-service
-    url: http://10.150.102.238:3002
+    url: http://10.206.65.238:3002
     routes:
       - name: payment-complete
         regex_priority: 10
@@ -31,7 +31,7 @@ services:
         strip_path: false
 
   - name: kitchen-service
-    url: http://10.150.102.180:3003
+    url: http://10.206.65.180:3003
     routes:
       - name: kitchen
         regex_priority: 10
@@ -42,7 +42,7 @@ services:
         strip_path: false
 
   - name: display-service
-    url: http://10.150.102.254:3004
+    url: http://10.206.65.254:3004
     routes:
       - name: display
         paths: ["/api/v1/display"]
