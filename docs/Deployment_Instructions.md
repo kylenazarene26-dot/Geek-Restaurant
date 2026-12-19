@@ -58,7 +58,7 @@ curl.exe http://IP_L2:8000/api/v1/menu
 ```
 Then run the full journey: kiosk order, cashier payment, kitchen Preparing and Ready, TV display, Stock Balance drops in ERPNext, receipt.
 
-Pages: kiosk `http://IP_L3:3001/kiosk.html`, POS `http://IP_L4:3002/pos.html`, kitchen `http://IP_L5:3003/kds.html`, TV `http://IP_L2:3004/tv.html`.
+Pages: kiosk `http:// 10.206.65.191:3001/kiosk.html`, POS `http://10.206.65.238:3002/pos.html`, kitchen `http://10.206.65.180:3003/kds.html`, TV `http:// 10.206.65.254:3004/tv.html`.
 
 ## 6. If an IP changes
 Hotspot restarts change laptop addresses. Run `ipconfig`, then update `kong.yml`, every `.env`, and every `public/config.js`, and restart Kong and the services.
